@@ -409,7 +409,7 @@ dialog p{font-size:var(--fs-small);color:var(--muted);line-height:1.5}
 // The same shell serves PR builds in /next/<slot>/ (channel "next", see SG_CHANNEL): a forwarded query such as
 // ?scene=v3min opens that scene at once, as a deep link for the owner's checks.
 const $ = (id) => document.getElementById(id);
-const SHELL_VERSION = '9fb35dc1fb1a9b79';
+const SHELL_VERSION = 'bc8bbf6addcd4201';
 // Rewritten by package_surface_pwa.py. The permanent /surface/ app opens the game's own main menu (no parameters);
 // a PR build in /next/<slot>/ passes the shell's own query to the game, so a link such as ?scene=v3min opens a scene.
 const SG_CHANNEL = {"forwardQuery":true}; // __SURFACE_CHANNEL__
@@ -523,6 +523,11 @@ function closeGame(){
   else if(current)menuReady(current,false);
   if(audio)audio.resume();
 }
+// Потеря контекста WebGL в прошлой партии (game_lifecycle.js пишет 'sg-surface-gl-lost'): русское сообщение один раз.
+const GL_LOST_KEY='sg-surface-gl-lost', GL_LOST_TEXT='Игра перезапустилась из-за нехватки ресурсов телефона.';
+function glLostRecord(){try{const v=JSON.parse(localStorage.getItem(GL_LOST_KEY)||'null');return v && typeof v==='object'?v:null;}catch(_){return null;}}
+function glLostShown(){const v=glLostRecord();if(!v)return;v.shown=true;try{localStorage.setItem(GL_LOST_KEY,JSON.stringify(v));}catch(_){}
+  updateDiagnostic('webgl-lost',{t:v.t,step:v.step,build:v.build});}
 // The menu with a playable release: buttons on, build number, notes for a release new to this device.
 function menuReady(release, offline=false){
   current=release; offlineCandidate=null;
@@ -536,6 +541,12 @@ function menuReady(release, offline=false){
   } else {
     hideNotes();
     status(offline?'Без сети: открыта сборка с этого устройства.':'Готово к игре.',offline?'offline':'ready');
+  }
+  const lost=glLostRecord();
+  if(lost && !lost.shown){
+    glLostShown();
+    status(GL_LOST_TEXT+(lost.step?` Шаг: ${lost.step}.`:''),'error');
+    $('retry').textContent='Перезапустить'; $('retry').hidden=false;
   }
 }
 // A verified release arrived while the menu is open: adopt it at once (it is complete and checked).
@@ -658,7 +669,7 @@ async function connect(){
     catch(_){throw error;}
     return verify(candidate);
   };
-  try{registration=await connectStep(()=>navigator.serviceWorker.register('service-worker.js?v=9fb35dc1fb1a9b79',{scope:'./',updateViaCache:'none'}));}
+  try{registration=await connectStep(()=>navigator.serviceWorker.register('service-worker.js?v=bc8bbf6addcd4201',{scope:'./',updateViaCache:'none'}));}
   catch(error){
     try{registration=await connectStep(()=>navigator.serviceWorker.getRegistration('./'));}
     catch(lookupError){return existing(lookupError);}
@@ -810,6 +821,10 @@ window.addEventListener('message',(event)=>{
   const frame=$('game-frame'),data=event.data;
   if(!frame || event.source!==frame.contentWindow || event.origin!==location.origin || !data || data.type!=='SURFACE_PWA_STATE')return;
   if(data.phase==='menu'){closeGame();return;}
+  if(data.phase==='webgl-lost'){glLostShown();
+    gate('Игра перезапустилась',GL_LOST_TEXT,'error');
+    enableMenu(false); $('more-menu').hidden=true; $('more').setAttribute('aria-expanded','false');
+    progressVisible(false); $('retry').textContent='Перезапустить'; $('retry').hidden=false; return;}
   if(data.phase!=='start-failed')return;
   gate('Игра не запустилась',typeof data.error==='string' && data.error?data.error.slice(0,240):'Движок не смог стартовать.','error');
   // The frame stays (the engine may still hold the page): menu buttons would do nothing — switch them off, «Перезапустить» is the way.
@@ -869,7 +884,11 @@ $('gate').addEventListener('pointerdown',unlockAudio,{passive:true});
 // frame of the touch, not after the finger lifts. Empty and passive — it never delays scrolling or the click.
 document.addEventListener('touchstart',()=>{},{passive:true});
 $('gate').addEventListener('touchend',unlockAudio,{passive:true});
-$('retry').addEventListener('click',()=>launched?location.reload():check());
+$('retry').addEventListener('click',()=>{
+  // После сообщения о потере контекста «Перезапустить» в меню — сразу в игру («Играть»).
+  if(!launched && current && $('retry').textContent==='Перезапустить' && !$('play').disabled){$('retry').hidden=true;$('play').click();return;}
+  return launched?location.reload():check();
+});
 $('offline').addEventListener('click',async()=>{if(offlineCandidate && !launched)await ready(offlineCandidate,offlineCandidate.slow && busy?'slow':true);});
 // «Обновить»: check for a newer build now (the automatic check at start stays). Newer → downloaded, verified and
 // adopted in the menu («Обновление загружено», notes); same → «У вас последняя версия». Busy → the running check answers.
