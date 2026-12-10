@@ -107,6 +107,7 @@ dialog p{font-size:var(--fs-small);color:var(--muted);line-height:1.5}
 
 /* «В прошлый раз остановилось на: …» — запись прошлого запуска с этого устройства (10.12.2026). */
 .last-run{margin:4px 0 0;font-size:var(--fs-small);line-height:1.35;color:#f2d9a0;overflow-wrap:anywhere}
+.device-line{margin:2px 0 0;font-size:var(--fs-small);opacity:.8;line-height:1.3;color:#b9c2cc;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -121,6 +122,7 @@ dialog p{font-size:var(--fs-small);color:var(--muted);line-height:1.5}
           <h1 id="gate-title">Стратегия</h1>
           <p id="gate-message">Открываем меню…</p>
           <p id="last-run" class="last-run" hidden></p>
+          <p id="device-line" class="device-line" hidden></p>
           <progress id="progress" max="1" hidden></progress>
           <p id="progress-text"></p>
         </header>
@@ -413,7 +415,7 @@ dialog p{font-size:var(--fs-small);color:var(--muted);line-height:1.5}
 // The same shell serves PR builds in /next/<slot>/ (channel "next", see SG_CHANNEL): a forwarded query such as
 // ?scene=v3min opens that scene at once, as a deep link for the owner's checks.
 const $ = (id) => document.getElementById(id);
-const SHELL_VERSION = '9a11432445e7c40f';
+const SHELL_VERSION = 'c8f8ac75c87a7386';
 // Rewritten by package_surface_pwa.py. The permanent /surface/ app opens the game's own main menu (no parameters);
 // a PR build in /next/<slot>/ passes the shell's own query to the game, so a link such as ?scene=v3min opens a scene.
 const SG_CHANNEL = {"forwardQuery":true}; // __SURFACE_CHANNEL__
@@ -548,10 +550,24 @@ function lastRunText(){
   if(v.playing && !v.closed)return `В прошлый раз игра прервалась во время игры${typeof v.step==='string' && v.step?` — отметка ${v.step.slice(0,40)}`:''}${when}.${error}`;
   return '';
 }
+// Данные устройства из прошлого запуска игры (game_lifecycle.js пишет их в ту же запись): мелкая строка под ней.
+function deviceLineText(){
+  let v=null;
+  try{v=JSON.parse(localStorage.getItem(STAGE_KEY)||'null');}catch(_){return '';}
+  const d=v && typeof v==='object'?v.device:null;
+  if(!d || typeof d!=='object')return '';
+  const yn=(x)=>x?'да':'нет', n=(x)=>Number(x)||0;
+  return `Устройство: ${String(d.gl||'нет WebGL').slice(0,8)} · ASTC ${yn(d.astc)}, ETC2 ${yn(d.etc2)}, S3TC ${yn(d.s3tc)}`
+    +` · холст ${n(d.w)}×${n(d.h)} (окно ${n(d.cw)}×${n(d.ch)}, плотность ${n(d.dpr)})`
+    +` · текстура до ${n(d.maxTex)}${d.mem?` · память ≈${n(d.mem)} ГБ`:''} · ошибок графики ${n(d.glErr)}`;
+}
 function showLastRun(){
   const el=$('last-run'); if(!el)return;
   const text=lastRunText();
   el.textContent=text; el.hidden=!text;
+  const dl=$('device-line'); if(!dl)return;
+  const dt=deviceLineText();
+  dl.textContent=dt; dl.hidden=!dt;
 }
 // The menu with a playable release: buttons on, build number, notes for a release new to this device.
 function menuReady(release, offline=false){
@@ -695,7 +711,7 @@ async function connect(){
     catch(_){throw error;}
     return verify(candidate);
   };
-  try{registration=await connectStep(()=>navigator.serviceWorker.register('service-worker.js?v=9a11432445e7c40f',{scope:'./',updateViaCache:'none'}));}
+  try{registration=await connectStep(()=>navigator.serviceWorker.register('service-worker.js?v=c8f8ac75c87a7386',{scope:'./',updateViaCache:'none'}));}
   catch(error){
     try{registration=await connectStep(()=>navigator.serviceWorker.getRegistration('./'));}
     catch(lookupError){return existing(lookupError);}
