@@ -104,6 +104,9 @@ dialog p{font-size:var(--fs-small);color:var(--muted);line-height:1.5}
    phone, «Играть» stays live, and the game simply continues once the phone is turned. No full-screen barrier. */
 .rotate-hint{display:none;margin:0;font-size:var(--fs-small);color:var(--accent);text-align:center;line-height:1.35}
 @media (orientation:portrait) and (max-width:760px){.rotate-hint{display:block}}
+
+/* «В прошлый раз остановилось на: …» — запись прошлого запуска с этого устройства (10.12.2026). */
+.last-run{margin:4px 0 0;font-size:var(--fs-small);line-height:1.35;color:#f2d9a0;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -117,6 +120,7 @@ dialog p{font-size:var(--fs-small);color:var(--muted);line-height:1.5}
           <p class="eyebrow">Проверка PR 277 · надземная игра</p>
           <h1 id="gate-title">Стратегия</h1>
           <p id="gate-message">Открываем меню…</p>
+          <p id="last-run" class="last-run" hidden></p>
           <progress id="progress" max="1" hidden></progress>
           <p id="progress-text"></p>
         </header>
@@ -409,7 +413,7 @@ dialog p{font-size:var(--fs-small);color:var(--muted);line-height:1.5}
 // The same shell serves PR builds in /next/<slot>/ (channel "next", see SG_CHANNEL): a forwarded query such as
 // ?scene=v3min opens that scene at once, as a deep link for the owner's checks.
 const $ = (id) => document.getElementById(id);
-const SHELL_VERSION = 'bc8bbf6addcd4201';
+const SHELL_VERSION = '9a11432445e7c40f';
 // Rewritten by package_surface_pwa.py. The permanent /surface/ app opens the game's own main menu (no parameters);
 // a PR build in /next/<slot>/ passes the shell's own query to the game, so a link such as ?scene=v3min opens a scene.
 const SG_CHANNEL = {"forwardQuery":true}; // __SURFACE_CHANNEL__
@@ -528,8 +532,30 @@ const GL_LOST_KEY='sg-surface-gl-lost', GL_LOST_TEXT='Игра перезапу�
 function glLostRecord(){try{const v=JSON.parse(localStorage.getItem(GL_LOST_KEY)||'null');return v && typeof v==='object'?v:null;}catch(_){return null;}}
 function glLostShown(){const v=glLostRecord();if(!v)return;v.shown=true;try{localStorage.setItem(GL_LOST_KEY,JSON.stringify(v));}catch(_){}
   updateDiagnostic('webgl-lost',{t:v.t,step:v.step,build:v.build});}
+// Прошлый запуск с этого устройства (game_lifecycle.js пишет этап, время, сборку и ошибки в 'sg-surface-stage:<путь>'):
+// не дошёл до «всё готово» или игра оборвалась — одна понятная строка на стартовом экране, её можно прочитать или
+// прислать снимком экрана. Запись живёт до следующего запуска игры.
+const STAGE_KEY='sg-surface-stage:'+new URL('./',document.baseURI).pathname;
+function lastRunText(){
+  let v=null;
+  try{v=JSON.parse(localStorage.getItem(STAGE_KEY)||'null');}catch(_){return '';}
+  if(!v || typeof v!=='object' || typeof v.text!=='string' || !v.text)return '';
+  const two=(n)=>String(n).padStart(2,'0'), d=new Date(v.t||v.started||'');
+  const when=isNaN(d)?'':` (${two(d.getDate())}.${two(d.getMonth()+1)} в ${two(d.getHours())}:${two(d.getMinutes())}`
+    +(typeof v.build==='string' && v.build?`, сборка ${v.build.split('-').slice(0,2).join('-')}`:'')+')';
+  const error=Array.isArray(v.errors) && typeof v.errors[0]==='string'?` Запись: ${v.errors[v.errors.length-1].slice(0,140)}`:'';
+  if(!v.done)return `В прошлый раз остановилось на: ${v.text.slice(0,120)}${when}.${error}`;
+  if(v.playing && !v.closed)return `В прошлый раз игра прервалась во время игры${typeof v.step==='string' && v.step?` — отметка ${v.step.slice(0,40)}`:''}${when}.${error}`;
+  return '';
+}
+function showLastRun(){
+  const el=$('last-run'); if(!el)return;
+  const text=lastRunText();
+  el.textContent=text; el.hidden=!text;
+}
 // The menu with a playable release: buttons on, build number, notes for a release new to this device.
 function menuReady(release, offline=false){
+  showLastRun();
   current=release; offlineCandidate=null;
   title('Стратегия');
   buildLine(release);
@@ -669,7 +695,7 @@ async function connect(){
     catch(_){throw error;}
     return verify(candidate);
   };
-  try{registration=await connectStep(()=>navigator.serviceWorker.register('service-worker.js?v=bc8bbf6addcd4201',{scope:'./',updateViaCache:'none'}));}
+  try{registration=await connectStep(()=>navigator.serviceWorker.register('service-worker.js?v=9a11432445e7c40f',{scope:'./',updateViaCache:'none'}));}
   catch(error){
     try{registration=await connectStep(()=>navigator.serviceWorker.getRegistration('./'));}
     catch(lookupError){return existing(lookupError);}
