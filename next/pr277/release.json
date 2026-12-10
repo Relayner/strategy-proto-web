@@ -1,9 +1,9 @@
 {
   "schema": 1,
-  "id": "pr277-d24613f-c8f0c0318009b89f",
+  "id": "pr277-d24613f-556f9c436627005f",
   "build": "pr277-d24613f",
-  "created_utc": "2026-12-10T14:10:51+00:00",
-  "base": "releases/pr277-d24613f-c8f0c0318009b89f/game/",
+  "created_utc": "2026-12-10T15:24:51+00:00",
+  "base": "releases/pr277-d24613f-556f9c436627005f/game/",
   "files": [
     {
       "path": "index.144x144.png",
@@ -53,7 +53,7 @@
     {
       "path": "index.pck",
       "bytes": 95088704,
-      "sha256": "457d50018c663f2d05d4578be4fc031d696d961afb1f7d3c4a67f65602a4720a",
+      "sha256": "94970ec0d5d0410616e76888e6f8a0c130d0b8701ad7cfc867ce4cf45fb7f37b",
       "parts": [
         {
           "path": "index.pck.p00.gz",
@@ -322,16 +322,17 @@
         {
           "path": "index.pck.p44.gz",
           "bytes": 2097152,
-          "gz": 1980419,
-          "sha256": "78c6bf1539bb928b4f110c2e102f8304d28f85c2fe9d980776279270d3d24b52"
+          "gz": 1980421,
+          "sha256": "4adef0ddb41008e4ef43228dcc0719462b47511e3d792391eb0d93697b2a4b13"
         },
         {
           "path": "index.pck.p45.gz",
           "bytes": 716864,
           "gz": 612095,
-          "sha256": "d932431e0a7c05ec510323fb169a441c3406a36ce4de4488c002b9b88b972e38"
+          "sha256": "e2ac8707df2a6c50dba8b03dbd39f7804c137fdd7d560a5bfb5bd3726d9e7c18"
         }
-      ]
+      ],
+      "parts_only": true
     },
     {
       "path": "index.png",
@@ -476,7 +477,8 @@
           "gz": 800829,
           "sha256": "04ce79c145dfdcb91687b31dc80b515604ab3595a233db68ce87928be12fdfa6"
         }
-      ]
+      ],
+      "parts_only": true
     }
   ],
   "notes": {
@@ -493,6 +495,6 @@
   "source": {
     "repo": "Relayner/cloudcodex",
     "branch": "claude/surface-mvp-launch-20261210",
-    "commit": "478f3470ba8f3a44c7f774234520ace14e589061"
+    "commit": "134ebfd352dc8a724969aae08bda7957d33c7e88"
   }
 }
