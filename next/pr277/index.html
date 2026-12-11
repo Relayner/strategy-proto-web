@@ -415,7 +415,7 @@ dialog p{font-size:var(--fs-small);color:var(--muted);line-height:1.5}
 // The same shell serves PR builds in /next/<slot>/ (channel "next", see SG_CHANNEL): a forwarded query such as
 // ?scene=v3min opens that scene at once, as a deep link for the owner's checks.
 const $ = (id) => document.getElementById(id);
-const SHELL_VERSION = 'c8f8ac75c87a7386';
+const SHELL_VERSION = '35f44ef3906680dc';
 // Rewritten by package_surface_pwa.py. The permanent /surface/ app opens the game's own main menu (no parameters);
 // a PR build in /next/<slot>/ passes the shell's own query to the game, so a link such as ?scene=v3min opens a scene.
 const SG_CHANNEL = {"forwardQuery":true}; // __SURFACE_CHANNEL__
@@ -546,10 +546,13 @@ function lastRunText(){
   const when=isNaN(d)?'':` (${two(d.getDate())}.${two(d.getMonth()+1)} в ${two(d.getHours())}:${two(d.getMinutes())}`
     +(typeof v.build==='string' && v.build?`, сборка ${v.build.split('-').slice(0,2).join('-')}`:'')+')';
   const error=Array.isArray(v.errors) && typeof v.errors[0]==='string'?` Запись: ${v.errors[v.errors.length-1].slice(0,140)}`:'';
-  if(!v.done)return `В прошлый раз остановилось на: ${v.text.slice(0,120)}${when}.${error}`;
-  if(v.playing && !v.closed)return `В прошлый раз игра прервалась во время игры${typeof v.step==='string' && v.step?` — отметка ${v.step.slice(0,40)}`:''}${when}.${error}`;
+  // «Чёрный ящик» (?stats=1, 11.12.2026): последняя строка замера игры перед обрывом — момент, память, самый долгий кадр.
+  const box=statsWanted() && typeof v.stats==='string' && v.stats?` Прошлый запуск оборвался: ${v.stats.slice(0,200)}.`:'';
+  if(!v.done)return `В прошлый раз остановилось на: ${v.text.slice(0,120)}${when}.${error}${box}`;
+  if(v.playing && !v.closed)return `В прошлый раз игра прервалась во время игры${typeof v.step==='string' && v.step?` — отметка ${v.step.slice(0,40)}`:''}${when}.${error}${box}`;
   return '';
 }
+function statsWanted(){try{return new URLSearchParams(location.search).get('stats')==='1';}catch(_){return false;}}
 // Данные устройства из прошлого запуска игры (game_lifecycle.js пишет их в ту же запись): мелкая строка под ней.
 function deviceLineText(){
   let v=null;
@@ -711,7 +714,7 @@ async function connect(){
     catch(_){throw error;}
     return verify(candidate);
   };
-  try{registration=await connectStep(()=>navigator.serviceWorker.register('service-worker.js?v=c8f8ac75c87a7386',{scope:'./',updateViaCache:'none'}));}
+  try{registration=await connectStep(()=>navigator.serviceWorker.register('service-worker.js?v=35f44ef3906680dc',{scope:'./',updateViaCache:'none'}));}
   catch(error){
     try{registration=await connectStep(()=>navigator.serviceWorker.getRegistration('./'));}
     catch(lookupError){return existing(lookupError);}
