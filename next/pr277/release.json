@@ -1,9 +1,9 @@
 {
   "schema": 1,
-  "id": "pr277-1d6d239-c1a83d7d079d14eb",
-  "build": "pr277-1d6d239",
-  "created_utc": "2026-12-12T08:57:11+00:00",
-  "base": "releases/pr277-1d6d239-c1a83d7d079d14eb/game/",
+  "id": "pr277-17c77c9-d195e2bc1a0b3c57",
+  "build": "pr277-17c77c9",
+  "created_utc": "2026-12-12T09:45:10+00:00",
+  "base": "releases/pr277-17c77c9-d195e2bc1a0b3c57/game/",
   "files": [
     {
       "path": "index.144x144.png",
@@ -38,7 +38,7 @@
     {
       "path": "index.html",
       "bytes": 35283,
-      "sha256": "ed747f48200f4215509bdabd88dad596ac4826f247ab902935049f71687717bf"
+      "sha256": "57f59adabd923b4aae078eb7b10cbad272fa97c2a258adb58ba86e95363dab6f"
     },
     {
       "path": "index.icon.png",
@@ -52,14 +52,14 @@
     },
     {
       "path": "index.pck",
-      "bytes": 95198280,
-      "sha256": "bdd9e67f139d5d5cba599f02390f52ee7f1b07c85c6b59a58e45640037fb28d3",
+      "bytes": 95201224,
+      "sha256": "5ded93ac17631b8e0bda86f6a93da9815e508609f3dffa488099b9614859f543",
       "parts": [
         {
           "path": "index.pck.p00.gz",
           "bytes": 2097152,
           "gz": 1393674,
-          "sha256": "0fcad6091d6f7a6fa304cdfb232f3340ceb6666088aeb65f8a9c14699fa47fcc"
+          "sha256": "89ce20b8916241c2079f333fcd9ac1b7da5b8eb86af25c4bab9fb84a9bab90bb"
         },
         {
           "path": "index.pck.p01.gz",
@@ -316,20 +316,20 @@
         {
           "path": "index.pck.p43.gz",
           "bytes": 2097152,
-          "gz": 1923676,
-          "sha256": "a6f81266a99c3762efed61cb37e152f283302c69da04163945f194841565ba7c"
+          "gz": 1925354,
+          "sha256": "c9d990c015265140b3118ccecbda6ef069e222b367a9ce0a60359c348146a505"
         },
         {
           "path": "index.pck.p44.gz",
           "bytes": 2097152,
-          "gz": 2019496,
-          "sha256": "ae8e385b0ed34e1039936c056f25c26f5524d62efe8dbdc2d89b5916be77908e"
+          "gz": 2020019,
+          "sha256": "83ad60d83141279ae1aaaf13d65f2901560b6e14d6bf28e1c972b2510c74c19f"
         },
         {
           "path": "index.pck.p45.gz",
-          "bytes": 826440,
-          "gz": 670896,
-          "sha256": "89718ba6646b56e4b109e6dfbaa7559c90c15c3cfc048d4167698739840181aa"
+          "bytes": 829384,
+          "gz": 671633,
+          "sha256": "9dd48c06c520b9898dc850643edb356ba9d46e9ebce0cc49c433b4a368f6a890"
         }
       ]
     },
@@ -482,13 +482,13 @@
   "notes": {
     "title": "Сборка pr277",
     "changes": [
-      "Сборка ветки claude/surface-mvp-launch-20261210, коммит fefb715, для проверки владельцем."
+      "Сборка ветки claude/surface-mvp-launch-20261210, коммит 9923c69, для проверки владельцем."
     ],
     "check": "Что открыть и что должно быть видно — в описании задачи, раздел «Что открыть владельцу»."
   },
   "source": {
     "repo": "Relayner/cloudcodex",
     "branch": "claude/surface-mvp-launch-20261210",
-    "commit": "fefb715fcdbd023fea2a72ab9c740bd25a7dda39"
+    "commit": "9923c69db0bbaf9a899c53e3dd58d4ee0e4f1575"
   }
 }
