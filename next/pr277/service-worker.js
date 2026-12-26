@@ -516,9 +516,9 @@
 	if (typeof module !== 'undefined' && module.exports) module.exports = root.SurfacePwa;
 })(globalThis);
 
-/* 35f44ef3906680dc and the integrity core are injected by package_surface_pwa.py. */
+/* ffc41215e7b1695b and the integrity core are injected by package_surface_pwa.py. */
 'use strict';
-const SHELL_VERSION = '35f44ef3906680dc';
+const SHELL_VERSION = 'ffc41215e7b1695b';
 const SCOPE = self.registration.scope;
 const releases = new SurfacePwa.ReleaseCache({scope: SCOPE, caches, fetch: self.fetch.bind(self), crypto});
 const SHELL_CACHE = releases.prefix + 'shell-' + SHELL_VERSION;
