@@ -204,10 +204,10 @@ dialog p{font-size:var(--fs-small);color:var(--muted);line-height:1.5}
   }
   function boundedRecord(value) {
     if (!value || typeof value !== 'object' || typeof value.release !== 'string'
-      || !/^[a-zA-Z0-9_-]{1,96}$/.test(value.release) || typeof value.scene !== 'string'
-      || value.scene !== 'menu') return null; // The surface app always opens the game's own main menu.
+      || !/^[a-zA-Z0-9_-]{1,96}$/.test(value.release)
+      || !label(value.scene,24)) return null; // 'menu' or what the player pressed: play, continue, new…
     const number = (v) => Number.isFinite(v) && v >= 0 && v <= 100000 ? v : 0;
-    const record = {build:String(value.build || '').slice(0,80), release:value.release, scene:value.scene,
+    const record = {build:String(value.build || '').slice(0,80), release:value.release, scene:label(value.scene,24),
       phase:phases.has(value.phase) || ['frame-loading','exited','exit-deadline'].includes(value.phase) ? value.phase : 'unknown',
       started:String(value.started || '').slice(0,32), updated:String(value.updated || '').slice(0,32),
       browser:String(value.browser || '').slice(0,200), standalone:!!value.standalone,
@@ -443,7 +443,7 @@ dialog p{font-size:var(--fs-small);color:var(--muted);line-height:1.5}
 // The same shell serves PR builds in /next/<slot>/ (channel "next", see SG_CHANNEL): a forwarded query such as
 // ?scene=v3min opens that scene at once, as a deep link for the owner's checks.
 const $ = (id) => document.getElementById(id);
-const SHELL_VERSION = 'ffc41215e7b1695b';
+const SHELL_VERSION = '5acd8935798e408e';
 // Rewritten by package_surface_pwa.py. The permanent /surface/ app opens the game's own main menu (no parameters);
 // a PR build in /next/<slot>/ passes the shell's own query to the game, so a link such as ?scene=v3min opens a scene.
 const SG_CHANNEL = {"forwardQuery":true}; // __SURFACE_CHANNEL__
@@ -560,8 +560,7 @@ function closeGame(){
 // Потеря контекста WebGL в прошлой партии (game_lifecycle.js пишет 'sg-surface-gl-lost'): русское сообщение один раз.
 const GL_LOST_KEY='sg-surface-gl-lost', GL_LOST_TEXT='Игра перезапустилась из-за нехватки ресурсов телефона.';
 function glLostRecord(){try{const v=JSON.parse(localStorage.getItem(GL_LOST_KEY)||'null');return v && typeof v==='object'?v:null;}catch(_){return null;}}
-function glLostShown(){const v=glLostRecord();if(!v)return;v.shown=true;try{localStorage.setItem(GL_LOST_KEY,JSON.stringify(v));}catch(_){}
-  updateDiagnostic('webgl-lost',{t:v.t,step:v.step,build:v.build});}
+function glLostShown(){const v=glLostRecord();if(!v)return;v.shown=true;try{localStorage.setItem(GL_LOST_KEY,JSON.stringify(v));}catch(_){}}
 // Прошлый запуск с этого устройства (game_lifecycle.js пишет этап, время, сборку и ошибки в 'sg-surface-stage:<путь>'):
 // не дошёл до «всё готово» или игра оборвалась — одна понятная строка на стартовом экране, её можно прочитать или
 // прислать снимком экрана. Запись живёт до следующего запуска игры.
@@ -742,7 +741,7 @@ async function connect(){
     catch(_){throw error;}
     return verify(candidate);
   };
-  try{registration=await connectStep(()=>navigator.serviceWorker.register('service-worker.js?v=ffc41215e7b1695b',{scope:'./',updateViaCache:'none'}));}
+  try{registration=await connectStep(()=>navigator.serviceWorker.register('service-worker.js?v=5acd8935798e408e',{scope:'./',updateViaCache:'none'}));}
   catch(error){
     try{registration=await connectStep(()=>navigator.serviceWorker.getRegistration('./'));}
     catch(lookupError){return existing(lookupError);}
@@ -894,6 +893,7 @@ window.addEventListener('message',(event)=>{
   const frame=$('game-frame'),data=event.data;
   if(!frame || event.source!==frame.contentWindow || event.origin!==location.origin || !data || data.type!=='SURFACE_PWA_STATE')return;
   if(data.phase==='menu'){closeGame();return;}
+  showLastRun(); // запись этого же запуска, а не прошлого: экран читал её до старта игры (снимок владельца 29.12.2026)
   if(data.phase==='webgl-lost'){glLostShown();
     gate('Игра перезапустилась',GL_LOST_TEXT,'error');
     enableMenu(false); $('more-menu').hidden=true; $('more').setAttribute('aria-expanded','false');
