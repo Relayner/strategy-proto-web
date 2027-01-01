@@ -105,6 +105,8 @@ dialog p{font-size:var(--fs-small);color:var(--muted);line-height:1.5}
 /* Телефон в альбомной (926×428); с панелями браузера (926×320) кнопки встают в два столбца — прокрутки нет. */
 @media (max-height:520px){button{min-height:var(--tap);padding:8px 14px}.gate-actions.menu #play{min-height:54px}}
 @media (max-height:360px){#gate{padding-top:max(10px,env(safe-area-inset-top))}.gate-main{gap:8px 20px}.brand{min-height:126px}.eyebrow{margin-bottom:2px}h1{margin-bottom:4px}.gate-actions.menu,.with-notes .gate-actions.menu:not(:has(#more-menu:not([hidden]))){flex-direction:row;flex-wrap:wrap;gap:8px;align-content:flex-start}.gate-actions.menu > button,.with-notes .gate-actions.menu:not(:has(#more-menu:not([hidden]))) > button{flex:1 1 45%;width:auto;max-width:none;min-height:46px}}
+/* Маленький телефон лёжа (667×375): номер сборки — одной строкой под кнопками, иначе от «Что нового» оставалась полоска. */
+@media (orientation:landscape) and (max-width:760px){.brand{min-height:112px}.gate-main{gap:8px 20px}#build{flex-basis:100%;max-width:none;text-align:left;margin:4px 0 0}}
 /* «Ещё…» open: the extra buttons stand in their own column to the right instead of below, so nothing grows past the
    428 px landscape phone screen. Notes step aside. */
 @media (min-width:641px){.gate-card:has(#more-menu:not([hidden])) .release-notes{display:none!important}
@@ -131,7 +133,7 @@ dialog p{font-size:var(--fs-small);color:var(--muted);line-height:1.5}
 #build[data-offline=network]::after{border:1.5px solid var(--muted)}
 /* iPhone cannot turn a home-screen app by itself (WebKit bug 257695): in portrait a line above «Играть» asks to turn the
    phone, «Играть» stays live, and the game simply continues once the phone is turned. No full-screen barrier. */
-.rotate-hint{display:none;margin:0;font-size:var(--fs-small);color:var(--accent);text-align:center;line-height:1.35}
+.rotate-hint{display:none;align-self:flex-start;margin:0;font-size:var(--fs-small);color:var(--accent);text-align:left;line-height:1.35}
 @media (orientation:portrait) and (max-width:760px){.rotate-hint{display:block}}
 
 /* «В прошлый раз остановилось на: …» — запись прошлого запуска с этого устройства (10.12.2026). */
@@ -300,14 +302,17 @@ dialog p{font-size:var(--fs-small);color:var(--muted);line-height:1.5}
   document.getElementById('diagnostics-close').addEventListener('click', () => dialog.close());
 }());
 </script>
-  <script>// Menu music and UI sounds of the /surface/ shell. Everything is synthesised with Web Audio: no files to download,
-// nothing to license, nothing to cache. The game itself (Godot, in its own frame) has its own audio.
-// iOS/Safari rule: an AudioContext starts only inside a user gesture, so unlock() is called from the first tap on the
-// menu and the pad fades in from there. The preference lives in localStorage (per device, never required).
+  <script>// Menu music and UI sounds of the /surface/ shell. The clicks are synthesised with Web Audio. The music is one file, the
+// title track next to this page (tools/pwa_surface/title.mp3); no file, no music: the menu is silent.
+// 31.12.2026: the synthesised hum with a wind bed that played here before is gone. Alex heard a ship taking off.
+// iOS/Safari rule: sound starts only inside a user gesture. The file is fetched before the first tap, so that the tap
+// itself starts it. The preference lives in localStorage (per device, never required).
 (function (root) {
   'use strict';
   const PREF_KEY = 'surface-pwa-sound-v1';
-  let context = null, master = null, musicGain = null, uiGain = null, pad = null;
+  const TITLE = '';        // package_surface_pwa.py: the file name, or empty
+  const hasTitle = TITLE !== '' && !TITLE.startsWith('__');
+  let context = null, master = null, musicGain = null, uiGain = null, track = null;
   let enabled = true, unlocked = false, playing = false, fading = null;
   try { enabled = root.localStorage?.getItem(PREF_KEY) !== 'off'; } catch (_) { enabled = true; }
   const AudioContextClass = root.AudioContext || root.webkitAudioContext || null;
@@ -320,51 +325,24 @@ dialog p{font-size:var(--fs-small);color:var(--muted);line-height:1.5}
     uiGain = context.createGain(); uiGain.gain.value = 0.55; uiGain.connect(master);
     return context;
   }
-  // A slow pad: two detuned triangle voices per note through a low-pass filter that breathes, plus a wind bed
-  // (filtered noise with a wandering centre frequency). Chords move every ~14 s: D minor → B♭ → F → C, a calm loop.
-  const CHORDS = [[146.83, 174.61, 220.00, 293.66], [116.54, 146.83, 174.61, 233.08], [174.61, 220.00, 261.63, 349.23], [130.81, 164.81, 196.00, 261.63]];
-  function noiseBuffer(ctx, seconds) {
-    const length = Math.floor(ctx.sampleRate * seconds), buffer = ctx.createBuffer(1, length, ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-    let last = 0;
-    for (let i = 0; i < length; i++) { const white = Math.random() * 2 - 1; last = (last + 0.02 * white) / 1.02; data[i] = last * 3.5; }
-    return buffer;
+  // The whole file is held as a blob: the player asks for byte ranges, which a service worker answer does not serve.
+  function loadTitle() {
+    if (!hasTitle || !available() || !root.fetch || !root.Audio) return;
+    root.fetch(TITLE).then((r) => (r.ok ? r.blob() : null)).then((blob) => {
+      if (!blob) return;
+      track = new root.Audio(root.URL.createObjectURL(blob));
+      track.loop = true;
+      track.preload = 'auto';
+      play();
+    }).catch(() => {});
   }
-  function startPad() {
-    const ctx = ensureContext();
-    if (pad) return;
-    const filter = ctx.createBiquadFilter(); filter.type = 'lowpass'; filter.frequency.value = 520; filter.Q.value = 0.7;
-    filter.connect(musicGain);
-    const breathe = ctx.createOscillator(); breathe.type = 'sine'; breathe.frequency.value = 0.07;
-    const breatheGain = ctx.createGain(); breatheGain.gain.value = 180;
-    breathe.connect(breatheGain); breatheGain.connect(filter.frequency); breathe.start();
-    const voices = [];
-    for (let i = 0; i < 4; i++) {
-      const pair = [];
-      for (const detune of [-6, 6]) {
-        const osc = ctx.createOscillator(); osc.type = 'triangle'; osc.detune.value = detune;
-        const gain = ctx.createGain(); gain.gain.value = 0.09;
-        osc.connect(gain); gain.connect(filter); osc.start();
-        pair.push(osc);
-      }
-      voices.push(pair);
-    }
-    const wind = ctx.createBufferSource(); wind.buffer = noiseBuffer(ctx, 6); wind.loop = true;
-    const windFilter = ctx.createBiquadFilter(); windFilter.type = 'bandpass'; windFilter.frequency.value = 380; windFilter.Q.value = 0.6;
-    const windGain = ctx.createGain(); windGain.gain.value = 0.16;
-    const windLfo = ctx.createOscillator(); windLfo.type = 'sine'; windLfo.frequency.value = 0.045;
-    const windLfoGain = ctx.createGain(); windLfoGain.gain.value = 220;
-    windLfo.connect(windLfoGain); windLfoGain.connect(windFilter.frequency); windLfo.start();
-    wind.connect(windFilter); windFilter.connect(windGain); windGain.connect(musicGain); wind.start();
-    let step = 0;
-    const applyChord = () => {
-      const chord = CHORDS[step % CHORDS.length], t = ctx.currentTime;
-      voices.forEach((pair, i) => pair.forEach((osc) => { osc.frequency.cancelScheduledValues(t); osc.frequency.setTargetAtTime(chord[i], t, 2.5); }));
-      step++;
-    };
-    applyChord();
-    const timer = setInterval(applyChord, 14000);
-    pad = {stop() { clearInterval(timer); for (const node of [breathe, windLfo, wind, ...voices.flat()]) { try { node.stop(); } catch (_) {} } pad = null; }};
+  function startTitle() {
+    ensureContext();
+    if (!track.wired) { context.createMediaElementSource(track).connect(musicGain); track.wired = true; }
+    // Not the lock-screen player: the side switch of the phone keeps silencing the menu, as it did before.
+    try { if (root.navigator.audioSession) root.navigator.audioSession.type = 'ambient'; } catch (_) {}
+    const going = track.play();
+    if (going && going.catch) going.catch(() => { playing = false; });      // no gesture yet: the next tap tries again
   }
   function rampMusic(target, seconds) {
     if (!musicGain) return;
@@ -374,15 +352,15 @@ dialog p{font-size:var(--fs-small);color:var(--muted);line-height:1.5}
     musicGain.gain.linearRampToValueAtTime(target, t + seconds);
   }
   function play() {
-    if (!enabled || !unlocked || playing || !available()) return;
-    try { startPad(); rampMusic(0.5, 3.5); playing = true; } catch (_) {}
+    if (!enabled || !unlocked || playing || !track) return;
+    try { playing = true; startTitle(); rampMusic(0.8, 1.5); } catch (_) { playing = false; }
   }
   function stop(seconds = 0.8) {
     if (!playing) return;
     playing = false;
     try { rampMusic(0, seconds); } catch (_) {}
     clearTimeout(fading);
-    fading = setTimeout(() => { if (!playing && pad) pad.stop(); }, seconds * 1000 + 200);
+    fading = setTimeout(() => { if (!playing && track) track.pause(); }, seconds * 1000 + 200);
   }
   // Short UI tones: a sine blip with a quick envelope. Different pitches read as different actions.
   function tone(freq, duration, type = 'sine', volume = 1, slide = 0) {
@@ -402,7 +380,7 @@ dialog p{font-size:var(--fs-small);color:var(--muted);line-height:1.5}
     get enabled() { return enabled; },
     get unlocked() { return unlocked; },
     available,
-    // Call inside a user gesture (touchend/click). Resumes a suspended context and starts the pad when enabled.
+    // Call inside a user gesture (touchend/click). Resumes a suspended context and starts the title track when enabled.
     unlock() {
       if (!available()) return false;
       try {
@@ -426,9 +404,15 @@ dialog p{font-size:var(--fs-small);color:var(--muted);line-height:1.5}
     back() { tone(440, 0.1, 'sine', 0.7, -160); },
     hover() { tone(880, 0.04, 'sine', 0.35); },
     // Tests and diagnostics: what the module thinks it is doing.
-    state() { return {enabled, unlocked, playing, context: context ? context.state : 'none'}; }
+    state() { return {enabled, unlocked, playing, title: hasTitle, loaded: !!track, context: context ? context.state : 'none'}; }
   };
   root.sgMenuAudio = api;
+  // The app went to the background: the player would go on by itself.
+  root.document?.addEventListener?.('visibilitychange', () => {
+    if (!track || !playing) return;
+    if (root.document.hidden) track.pause(); else track.play().catch(() => { playing = false; });
+  });
+  loadTitle();
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
 </script>
@@ -443,7 +427,7 @@ dialog p{font-size:var(--fs-small);color:var(--muted);line-height:1.5}
 // The same shell serves PR builds in /next/<slot>/ (channel "next", see SG_CHANNEL): a forwarded query such as
 // ?scene=v3min opens that scene at once, as a deep link for the owner's checks.
 const $ = (id) => document.getElementById(id);
-const SHELL_VERSION = '5acd8935798e408e';
+const SHELL_VERSION = 'dec5652dab9e085b';
 // Rewritten by package_surface_pwa.py. The permanent /surface/ app opens the game's own main menu (no parameters);
 // a PR build in /next/<slot>/ passes the shell's own query to the game, so a link such as ?scene=v3min opens a scene.
 const SG_CHANNEL = {"forwardQuery":true}; // __SURFACE_CHANNEL__
@@ -741,7 +725,7 @@ async function connect(){
     catch(_){throw error;}
     return verify(candidate);
   };
-  try{registration=await connectStep(()=>navigator.serviceWorker.register('service-worker.js?v=5acd8935798e408e',{scope:'./',updateViaCache:'none'}));}
+  try{registration=await connectStep(()=>navigator.serviceWorker.register('service-worker.js?v=dec5652dab9e085b',{scope:'./',updateViaCache:'none'}));}
   catch(error){
     try{registration=await connectStep(()=>navigator.serviceWorker.getRegistration('./'));}
     catch(lookupError){return existing(lookupError);}

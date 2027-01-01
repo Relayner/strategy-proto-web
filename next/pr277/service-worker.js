@@ -516,13 +516,15 @@
 	if (typeof module !== 'undefined' && module.exports) module.exports = root.SurfacePwa;
 })(globalThis);
 
-/* 5acd8935798e408e and the integrity core are injected by package_surface_pwa.py. */
+/* dec5652dab9e085b and the integrity core are injected by package_surface_pwa.py. */
 'use strict';
-const SHELL_VERSION = '5acd8935798e408e';
+const SHELL_VERSION = 'dec5652dab9e085b';
 const SCOPE = self.registration.scope;
 const releases = new SurfacePwa.ReleaseCache({scope: SCOPE, caches, fetch: self.fetch.bind(self), crypto});
 const SHELL_CACHE = releases.prefix + 'shell-' + SHELL_VERSION;
 const SHELL_FILES = ['index.html', 'index.manifest.json', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
+const TITLE_TRACK = '';        // music of the menu, when there is one (menu_audio.js)
+if (TITLE_TRACK !== '' && !TITLE_TRACK.startsWith('__')) SHELL_FILES.push(TITLE_TRACK);
 const rootUrl = new URL('index.html', SCOPE).href;
 const SHELL_TIMEOUT_MS = 10000;
 // With a saved shell, a network that accepts connections but does not answer (metro, lift) waits only this long.
